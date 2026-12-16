@@ -1,0 +1,5 @@
+name: "lean_code_review"
+title: "Lean Code Review and Formal Verification"
+description: "Use Lean 4 to review and formally verify code: triage whether Lean is worth it, choose native Lean vs Rust extraction (Charon/Aeneas/hax) vs model-only vs Kani/Verus/Creusot/Frama-C/CBMC/TLA+, write specifications and property plans, audit proofs for sorry/native_decide/extra axioms and weak specs, and report what is proved, assumed, and not covered. Use for Lean 代码检查, Lean review, 形式化验证, 用 Lean 证明代码, spec/定理审查, Aeneas, hax, or checking AI-generated code with machine-checked proofs."
+category: "Work and knowledge"
+include_in_prompt: true

@@ -7,6 +7,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 import audit_lean
+import check_toolchain
 import triage
 
 
@@ -94,6 +95,49 @@ def test_triage_routes():
                       spec_clarity=1, stability=1, io=True)
     assert r["route"] == "tests-fuzz-lint", r
     assert r["lean_fit_score"] < 35
+
+
+def _found(**tools):
+    return {t: {"path": (f"/usr/bin/{t}" if tools.get(t) else None),
+                "version": None}
+            for t in ("elan", "lean", "lake", "charon", "aeneas",
+                      "cargo", "cargo-hax")}
+
+
+def test_toolchain_degradation():
+    # full toolchain
+    r = check_toolchain.decide(_found(elan=1, lean=1, lake=1,
+                                      charon=1, aeneas=1), system="Linux")
+    assert r["route"] == "full" and r["degraded"] is None, r
+    # lean without extraction -> model + differential, claim restricted
+    r = check_toolchain.decide(_found(elan=1, lean=1, lake=1),
+                               system="Windows")
+    assert r["route"] == "model-plus-differential", r
+    assert "不得宣称生产 Rust 代码已被证明" in r["degraded"]
+    assert any("WSL" in h for h in r["hints"]), r["hints"]
+    # cargo-hax alone also enables extraction
+    r = check_toolchain.decide(_found(elan=1, lean=1, lake=1,
+                                      **{"cargo-hax": 1}), system="Linux")
+    assert r["route"] == "full", r
+    # no lean -> no verified claim allowed
+    r = check_toolchain.decide(_found(), system="Windows")
+    assert r["route"] == "no-lean", r
+    assert "不得宣称任何代码已被 Lean 验证" in r["degraded"]
+    assert any(".elan" in h for h in r["hints"]), r["hints"]
+
+
+def test_elan_path_check():
+    from pathlib import Path
+    win_bin = Path(r"C:\Users\jian\.elan\bin")
+    env = {"PATH": r"C:\Windows;C:\Users\jian\.elan\bin",
+           "USERPROFILE": r"C:\Users\jian"}
+    assert check_toolchain.path_contains(win_bin, env=env, system="Windows")
+    env2 = {"PATH": r"C:\Windows", "USERPROFILE": r"C:\Users\jian"}
+    assert not check_toolchain.path_contains(win_bin, env=env2,
+                                             system="Windows")
+    r = check_toolchain.decide(_found(lean=1, lake=1), system="Windows",
+                               elan_bin=win_bin, elan_on_path=False)
+    assert any("不在 PATH" in h for h in r["hints"]), r["hints"]
 
 
 if __name__ == "__main__":

@@ -19,6 +19,8 @@ Lean 不是 lint，也不是 code review 工具。它不扫描现有代码列 bu
 
 ## 分诊流程
 
+第零步查工具链并自动降级。先跑 `scripts/check_toolchain.py`，按检测结果定路线，不要靠人工判断：缺 Lean 时只能做分诊、词法审计与差分/property/fuzz 准备，不得宣称任何代码已被 Lean 验证，并给出 elan 安装提示（Windows 见 `INSTALL_local_agent.md`，重点是确认 `.elan\bin` 进入 PATH 后重开终端）；有 Lean 缺 Charon/Aeneas 时抽取路线不可用，自动降级为模型层证明加差分测试与对齐记录，不得宣称生产代码被证明；hax 不支持原生 Windows，抽取路线在 WSL 里跑。
+
 第一步确认输入：目标代码语言与规模、要查的性质（功能正确、无 panic/溢出、内存安全、协议/状态机、并发、权限）、错一次的代价、规格是否已经存在。用 `scripts/triage.py` 做初步评分和路线推荐，再人工修正。
 
 第二步选路线，判据见 `references/tool-selection.md`：
@@ -40,7 +42,7 @@ Lean 不是 lint，也不是 code review 工具。它不扫描现有代码列 bu
 - `scripts/audit_lean.py` 扫描无 `sorry`/`admit`/`native_decide`/自加 axiom；`unsafe`、`partial`、`opaque`、`@[extern]` 逐个有书面理由。
 - 每个关键定理 `#print axioms` 只依赖标准三公理 `propext`、`Classical.choice`、`Quot.sound`（或无公理）。
 - 变异检查：改一格边界、删一条前置条件、把结论改弱，至少一种变异应让证明失败，并记录结果。
-- 差分测试：模型与生产实现喂同一批随机输入，输出必须一致；不一致即 bug 在某一边。
+- 差分测试与对齐记录：模型层证明必备。模型与生产实现喂同一批随机输入，输出必须一致；不一致即 bug 在某一边。每次运行填对齐记录（模型/实现版本、生成分布、规模与种子、不一致归因、未覆盖面），缺记录不得宣称生产代码被证明，模板见 `references/review-gates.md` 门 5。
 - 覆盖声明：列出没被抽取、没被建模、被假设掉的部分，逐项说明靠什么兜底（测试、fuzz、人工审查、还是没人兜底）。
 
 第六步写报告，用 `templates/review-report.md`。结论先行：证明了什么、假设了什么、没覆盖什么、残余风险、建议下一步。审查别人的 Lean 验证时，同样按这四格输出，并指出规格强度问题优先于证明技巧问题。
@@ -80,8 +82,8 @@ Lean 不是 lint，也不是 code review 工具。它不扫描现有代码列 bu
 - `references/cases.md`：Cedar、SymCrypt、zkEVM Rust-to-Lean 流水线等工业案例的路线与教训。
 - `references/sources-and-evidence.md`：资料来源、证据分级、下载清单与版本注意事项。
 - `examples/tcp-frame/TcpFrame.lean`：长度前缀分帧模型加四条定理，已在 Lean 4.36.0 下验证，公理审计只依赖 propext；含变异检查说明。
-- `templates/property-plan.md`、`templates/review-report.md`：性质清单与审查报告模板。
+- `templates/property-plan.md`、`templates/review-report.md`、`templates/alignment-record.md`：性质清单、审查报告与模型—生产代码对齐记录模板。模型层证明必须配差分测试和对齐记录，见 `references/review-gates.md` 门 5。
 
 ## Available connectors
 
-- 本 skill 不需要任何 connector。本地脚本 `scripts/triage.py` 与 `scripts/audit_lean.py` 是纯 Python 标准库。真正跑证明需要本地安装 Lean 4（elan 管理工具链）；Rust 抽取路线另外需要 Charon/Aeneas 或 hax，版本必须与 Lean 工具链对齐并锁定。
+- 本 skill 不需要任何 connector。本地脚本 `scripts/check_toolchain.py`、`scripts/triage.py` 与 `scripts/audit_lean.py` 是纯 Python 标准库。真正跑证明需要本地安装 Lean 4（elan 管理工具链，Windows 可直接执行的安装与 PATH 修复步骤见 `INSTALL_local_agent.md`）；Rust 抽取路线另外需要 Charon/Aeneas 或 hax，版本必须与 Lean 工具链对齐并锁定，缺失时按第零步自动降级。

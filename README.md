@@ -29,6 +29,7 @@ lean_code_review/
 │   ├── cases.md                    # Cedar / SymCrypt / zkEVM / hax 案例
 │   └── sources-and-evidence.md     # 资料来源与证据分级
 ├── scripts/
+│   ├── check_toolchain.py          # 工具链检查与路线自动降级
 │   ├── triage.py                   # 模块分诊评分与路线推荐
 │   └── audit_lean.py               # Lean 项目逃生口扫描
 ├── examples/tcp-frame/             # 已验证的长度前缀分帧模型
@@ -41,6 +42,9 @@ lean_code_review/
 脚本是纯 Python 标准库，无需安装依赖：
 
 ```bash
+# 工具链检查：缺 Lean/Charon 时自动降级并提示
+python3 scripts/check_toolchain.py
+
 # 分诊：这个 Rust 解析器核心值得上 Lean 吗？
 python3 scripts/triage.py --language rust --pure --loc 200 \
   --consequence 5 --spec-clarity 4 --stability 4 --parser
@@ -52,7 +56,7 @@ python3 scripts/audit_lean.py examples/tcp-frame --require-axiom-audit
 python3 tests/test_lean_code_review.py
 ```
 
-真正跑证明需要安装 Lean 4（elan 管理工具链）：<https://lean-lang.org/install/>
+真正跑证明需要安装 Lean 4（elan 管理工具链）。Windows 可直接执行的 PowerShell 安装与 `.elan\bin` PATH 修复步骤、缺工具时的自动降级表，见 `INSTALL_local_agent.md`。
 
 ```bash
 cd examples/tcp-frame
@@ -67,7 +71,7 @@ lean TcpFrame.lean
 2. `audit_lean.py` 无 fail：无 `sorry` / `admit` / `native_decide` / 自加 `axiom`
 3. 关键定理 `#print axioms` 只依赖标准三公理 `propext`、`Classical.choice`、`Quot.sound`
 4. 变异检查：改一格边界（`<` 改 `<=`），证明必须失败
-5. 差分测试：模型与生产实现同输入同输出（模型路线）
+5. 差分测试与对齐记录：模型层证明必备，缺记录不得宣称生产代码被证明
 6. 抽取一致性：重新抽取后 diff 为空（抽取路线）
 7. 覆盖与假设声明：没覆盖的逐项写清靠什么兜底
 

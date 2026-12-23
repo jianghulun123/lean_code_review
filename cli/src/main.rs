@@ -16,12 +16,15 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{exit, Command};
 
+mod gates;
+
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 const COMMANDS: &[(&str, &str)] = &[
     ("doctor", "检查工具链并给出自动降级路线（缺 Lean/Charon 时明说能宣称什么）"),
     ("triage", "模块分诊：Lean 值不值得上、走哪条路线"),
     ("audit", "词法审计 Lean 项目：sorry/admit/native_decide/自加 axiom 等逃生口"),
     ("review", "一键审查：doctor + audit + 结论与允许宣称，可生成报告骨架"),
+    ("gates", "真跑审计门：构建证明、公理审计、变异查规格、抽取、差分执行"),
     ("help", "显示帮助；help <命令> 看详情"),
 ];
 
@@ -849,6 +852,18 @@ fn print_command_help(cmd: &str) {
              --report 生成 Markdown 报告骨架（未跑的审计门不打勾）。\n\
              有 fail 发现时退出码 1。"
         ),
+        "gates" => println!(
+            "lean-review gates <路径> [--timeout 秒] [--mutations N] [--json]\n\
+             [--extract-cmd <命令>] [--diff-a <命令> --diff-b <命令>]\n\
+             [--diff-cmd <命令>] [--diff-cases N] [--diff-seed S]\n\
+             真跑五道审计门：1) lake build 或逐文件 lean 编译（查 sorry warning）\n\
+             2) 公理审计真内容：生成 #print axioms 探针并断言只依赖标准三公理\n\
+             3) 规格强度：空真启发式 + 边界变异（改一格运算符证明必须死）\n\
+             4) 抽取：--extract-cmd 指定命令，或 cargo-hax 自动 cargo hax into lean\n\
+             5) 差分执行：--diff-a/--diff-b 两命令读 stdin 一行 hex、比 stdout，\n\
+                种子随机加边界输入；或 --diff-cmd 指定现成 harness。\n\
+             缺 Lean 时核心门 skip 且结论降级，绝不冒充跑过证明。有 fail 门退出码 1。"
+        ),
         "help" => println!("lean-review help [命令]"),
         _ => {
             eprintln!("未知命令: {cmd}");
@@ -1024,6 +1039,39 @@ fn main() {
                 print_audit(&report);
             }
             if report.fail_count() > 0 || (a.flag("strict") && report.warn_count() > 0) {
+                exit(1);
+            }
+        }
+        "gates" => {
+            let a = parse_args(rest, &["timeout", "mutations", "extract-cmd", "diff-a", "diff-b", "diff-cmd", "diff-cases", "diff-seed"]);
+            if a.flag("help") || a.positional.is_empty() {
+                print_command_help("gates");
+                if a.positional.is_empty() && !a.flag("help") {
+                    exit(2);
+                }
+                return;
+            }
+            let path = PathBuf::from(&a.positional[0]);
+            if !path.exists() {
+                eprintln!("error: {} does not exist", path.display());
+                exit(2);
+            }
+            let report = gates::run_gates(&path, &gates::GatesOptions {
+                timeout: a.opt_i64("timeout", 300).max(1) as u64,
+                mutations: a.opt_i64("mutations", 8).max(0) as usize,
+                extract_cmd: a.opt("extract-cmd").map(|s| s.to_string()),
+                diff_a: a.opt("diff-a").map(|s| s.to_string()),
+                diff_b: a.opt("diff-b").map(|s| s.to_string()),
+                diff_cmd: a.opt("diff-cmd").map(|s| s.to_string()),
+                diff_cases: a.opt_i64("diff-cases", 200).max(1) as usize,
+                diff_seed: a.opt_i64("diff-seed", 42) as u64,
+            });
+            if a.flag("json") {
+                println!("{}", gates::gates_json(&report));
+            } else {
+                gates::print_gates(&report);
+            }
+            if report.gates.iter().any(|g| g.status == "fail") {
                 exit(1);
             }
         }

@@ -47,6 +47,10 @@ lean_code_review/
 # 一键审查：doctor 降级判定 + 词法审计 + 结论与允许宣称（缺 Lean 时明确降级）
 bin/lean-review-linux-x86_64 review examples/tcp-frame --report report.md
 
+# 真跑审计门：构建证明 + 公理断言 + 变异查规格 + 抽取 + 差分执行
+bin/lean-review-linux-x86_64 gates examples/tcp-frame \
+  --diff-a ./model-bin --diff-b ./prod-bin --diff-cases 1000
+
 # 工具链检查：缺 Lean/Charon 时自动降级并提示
 bin/lean-review-linux-x86_64 doctor
 python3 scripts/check_toolchain.py

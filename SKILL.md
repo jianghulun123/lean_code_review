@@ -36,7 +36,7 @@ Lean 不是 lint，也不是 code review 工具。它不扫描现有代码列 bu
 
 第四步实现与证明。小步推进：先让模型可执行并用 `#eval` 和例子测试规格本身，再逐条证明。证明卡住时先怀疑规格或模型定义，而不是硬堆 tactic。AI 生成的证明必须过 kernel，AI 生成的规格必须过人。
 
-第五步过审计门，全部机械可查，见 `references/review-gates.md`：
+第五步过审计门，全部机械可查，见 `references/review-gates.md`；优先用 `lean-review gates <路径>` 真跑（构建、公理审计、变异、抽取、差分五门，`--extract-cmd`/`--diff-a`/`--diff-b` 指定项目命令）：
 
 - `lake build` 在钉死的工具链下干净通过，无 warning 掩盖的 sorry。
 - `lean-review audit`（或 `scripts/audit_lean.py`）扫描无 `sorry`/`admit`/`native_decide`/自加 axiom；`unsafe`、`partial`、`opaque`、`@[extern]` 逐个有书面理由。
@@ -86,4 +86,4 @@ Lean 不是 lint，也不是 code review 工具。它不扫描现有代码列 bu
 
 ## Available connectors
 
-- 本 skill 不需要任何 connector。内置零依赖 Rust CLI `lean-review`（源码 `cli/`，预编译包 `bin/`：Windows exe 与 Linux 静态二进制），命令 doctor/triage/audit/review/help，全部支持 `--json`，缺 Lean 工具链时也能做降级审查；`scripts/` 下三个纯 Python 标准库脚本是语义等价的参考实现。真正跑证明需要本地安装 Lean 4（elan 管理工具链，Windows 可直接执行的安装与 PATH 修复步骤见 `INSTALL_local_agent.md`）；Rust 抽取路线另外需要 Charon/Aeneas 或 hax，版本必须与 Lean 工具链对齐并锁定，缺失时按第零步自动降级。
+- 本 skill 不需要任何 connector。内置零依赖 Rust CLI `lean-review`（源码 `cli/`，预编译包 `bin/`：Windows exe 与 Linux 静态二进制），命令 doctor/triage/audit/review/gates/help，全部支持 `--json`，缺 Lean 工具链时也能做降级审查；`gates` 在工具链齐全时真跑五道审计门（构建证明、#print axioms 公理断言、变异查规格强度、抽取命令、种子差分执行），缺工具的门 skip 并降级结论，规格意图仍归人负责；`scripts/` 下三个纯 Python 标准库脚本是语义等价的参考实现。真正跑证明需要本地安装 Lean 4（elan 管理工具链，Windows 可直接执行的安装与 PATH 修复步骤见 `INSTALL_local_agent.md`）；Rust 抽取路线另外需要 Charon/Aeneas 或 hax，版本必须与 Lean 工具链对齐并锁定，缺失时按第零步自动降级。

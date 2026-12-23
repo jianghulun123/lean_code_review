@@ -17,7 +17,7 @@
 python3 lean_code_review/scripts/check_toolchain.py
 ```
 
-`lean-review` 命令：`doctor` 降级判定、`triage` 分诊、`audit` 词法审计、`review` 一键审查并生成报告骨架、`help <命令>` 看详情；全部支持 `--json` 给 agent 用。它只做词法与降级审查，绝不冒充跑过证明：缺 Lean 时结论是 DEGRADED-LEXICAL-ONLY，明文禁止宣称已验证。
+`lean-review` 命令：`doctor` 降级判定、`triage` 分诊、`audit` 词法审计、`review` 一键审查并生成报告骨架、`gates` 真跑审计门、`help <命令>` 看详情；全部支持 `--json` 给 agent 用。`gates` 在工具链齐全时真执行：lake build/逐文件 lean 编译、生成 `#print axioms` 探针并断言只依赖标准三公理、边界变异查规格强度（存活即警告规格太弱）、抽取（`--extract-cmd` 或 cargo-hax 自动）、种子差分执行（`--diff-a/--diff-b` 两命令读 stdin hex 比 stdout，或 `--diff-cmd` harness）。缺工具的门 skip 并降级结论，绝不冒充跑过证明；规格意图本身仍归人审查，变异全杀只证明规格钉住了被变异的边界。
 
 ## 装 Lean（elan）
 

@@ -584,7 +584,7 @@ pub fn run_gates(root: &Path, opts: &GatesOptions) -> GatesReport {
     } else if !has_lean {
         (
             "DEGRADED-NO-LEAN",
-            "缺 Lean：证明、公理审计、变异检查均未运行。只能宣称词法/差分层面的结论，不得宣称任何代码已被 Lean 验证。".to_string(),
+            "缺 Lean：证明、公理审计、变异检查均未运行。只能宣称词法/差分层面的结论，不得宣称任何代码已被 Lean 验证。跑 lean-review setup --yes 一键装官方 elan + 钉死工具链后再跑 gates。".to_string(),
         )
     } else if core_pass {
         (

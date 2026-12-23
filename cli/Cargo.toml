@@ -1,6 +1,6 @@
 [package]
 name = "lean-review"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2021"
 description = "Zero-dependency Rust CLI for the lean_code_review skill: toolchain doctor with auto-degradation, module triage, lexical proof audit, and one-shot review that works without a Lean toolchain."
 

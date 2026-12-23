@@ -86,4 +86,4 @@ Lean 不是 lint，也不是 code review 工具。它不扫描现有代码列 bu
 
 ## Available connectors
 
-- 本 skill 不需要任何 connector。内置零依赖 Rust CLI `lean-review`（源码 `cli/`，预编译包 `bin/`：Windows exe 与 Linux 静态二进制），命令 doctor/triage/audit/review/gates/help，全部支持 `--json`，缺 Lean 工具链时也能做降级审查；`gates` 在工具链齐全时真跑五道审计门（构建证明、#print axioms 公理断言、变异查规格强度、抽取命令、种子差分执行），缺工具的门 skip 并降级结论，规格意图仍归人负责；`scripts/` 下三个纯 Python 标准库脚本是语义等价的参考实现。真正跑证明需要本地安装 Lean 4（elan 管理工具链，Windows 可直接执行的安装与 PATH 修复步骤见 `INSTALL_local_agent.md`）；Rust 抽取路线另外需要 Charon/Aeneas 或 hax，版本必须与 Lean 工具链对齐并锁定，缺失时按第零步自动降级。
+- 本 skill 不需要任何 connector。内置零依赖 Rust CLI `lean-review`（源码 `cli/`，预编译包 `bin/`：Windows exe 与 Linux 静态二进制），命令 doctor/triage/audit/review/gates/setup/help，缺 Lean 时 `setup --yes` 一键下载官方 elan 并装钉死工具链（不加 --yes 只打印计划），全部支持 `--json`，缺 Lean 工具链时也能做降级审查；`gates` 在工具链齐全时真跑五道审计门（构建证明、#print axioms 公理断言、变异查规格强度、抽取命令、种子差分执行），缺工具的门 skip 并降级结论，规格意图仍归人负责；`scripts/` 下三个纯 Python 标准库脚本是语义等价的参考实现。真正跑证明需要本地安装 Lean 4（elan 管理工具链，Windows 可直接执行的安装与 PATH 修复步骤见 `INSTALL_local_agent.md`）；Rust 抽取路线另外需要 Charon/Aeneas 或 hax，版本必须与 Lean 工具链对齐并锁定，缺失时按第零步自动降级。

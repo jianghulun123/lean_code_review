@@ -17,6 +17,7 @@ use std::path::{Path, PathBuf};
 use std::process::{exit, Command};
 
 mod gates;
+mod setup;
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 const COMMANDS: &[(&str, &str)] = &[
@@ -25,6 +26,7 @@ const COMMANDS: &[(&str, &str)] = &[
     ("audit", "词法审计 Lean 项目：sorry/admit/native_decide/自加 axiom 等逃生口"),
     ("review", "一键审查：doctor + audit + 结论与允许宣称，可生成报告骨架"),
     ("gates", "真跑审计门：构建证明、公理审计、变异查规格、抽取、差分执行"),
+    ("setup", "一键补齐工具链：自动装官方 elan + 钉死版本 Lean（--yes 才执行）"),
     ("help", "显示帮助；help <命令> 看详情"),
 ];
 
@@ -864,6 +866,13 @@ fn print_command_help(cmd: &str) {
                 种子随机加边界输入；或 --diff-cmd 指定现成 harness。\n\
              缺 Lean 时核心门 skip 且结论降级，绝不冒充跑过证明。有 fail 门退出码 1。"
         ),
+        "setup" => println!(
+            "lean-review setup [--toolchain leanprover/lean4:v4.36.0] [--yes] [--timeout 秒] [--json]\n\
+             缺 Lean 时一键补齐：下载官方 elan 安装器（elan.lean-lang.org）并运行，\n\
+             安装钉死工具链并设为默认，Windows 自动把 .elan\\bin 加入用户 PATH，\n\
+             最后验证 lean --version。不加 --yes 只打印计划，不下载不执行。\n\
+             已装 Lean 时直接报告版本，不重复安装。"
+        ),
         "help" => println!("lean-review help [命令]"),
         _ => {
             eprintln!("未知命令: {cmd}");
@@ -1072,6 +1081,23 @@ fn main() {
                 gates::print_gates(&report);
             }
             if report.gates.iter().any(|g| g.status == "fail") {
+                exit(1);
+            }
+        }
+        "setup" => {
+            let a = parse_args(rest, &["toolchain", "timeout"]);
+            if a.flag("help") {
+                print_command_help("setup");
+                return;
+            }
+            let toolchain = a.opt("toolchain").unwrap_or(setup::DEFAULT_TOOLCHAIN);
+            let report = setup::run_setup(toolchain, a.flag("yes"), a.opt_i64("timeout", 900).max(1) as u64);
+            if a.flag("json") {
+                println!("{}", setup::setup_json(&report));
+            } else {
+                setup::print_setup(&report);
+            }
+            if a.flag("yes") && !report.success {
                 exit(1);
             }
         }

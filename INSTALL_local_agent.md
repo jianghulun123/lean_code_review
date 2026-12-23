@@ -21,6 +21,8 @@ python3 lean_code_review/scripts/check_toolchain.py
 
 ## 装 Lean（elan）
 
+最省事：`lean-review setup --yes` 一键完成下面全部步骤（下载官方 elan 安装器、装钉死工具链 `leanprover/lean4:v4.36.0`、Windows 自动修用户 PATH、验证版本）；不加 `--yes` 只打印计划。手动步骤如下，供排查或离线环境参考。
+
 不要直接装 lean/lake，先装 elan（Lean 的版本管理器，类似 rustup）：它把 `lean`/`lake` 放进 `.elan\bin`（Windows）或 `~/.elan/bin`，并按项目里的 `lean-toolchain` 自动选择、必要时下载对应 Lean 版本。前提是机器上有 git。
 
 ### Windows（PowerShell）

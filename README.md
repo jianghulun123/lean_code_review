@@ -47,6 +47,9 @@ lean_code_review/
 # 一键审查：doctor 降级判定 + 词法审计 + 结论与允许宣称（缺 Lean 时明确降级）
 bin/lean-review-linux-x86_64 review examples/tcp-frame --report report.md
 
+# 缺 Lean 时一键补齐：官方 elan + 钉死工具链（不加 --yes 只打印计划）
+bin/lean-review-linux-x86_64 setup --yes
+
 # 真跑审计门：构建证明 + 公理断言 + 变异查规格 + 抽取 + 差分执行
 bin/lean-review-linux-x86_64 gates examples/tcp-frame \
   --diff-a ./model-bin --diff-b ./prod-bin --diff-cases 1000

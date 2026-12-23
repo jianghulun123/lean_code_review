@@ -1,0 +1,16 @@
+[package]
+name = "lean-review"
+version = "0.1.0"
+edition = "2021"
+description = "Zero-dependency Rust CLI for the lean_code_review skill: toolchain doctor with auto-degradation, module triage, lexical proof audit, and one-shot review that works without a Lean toolchain."
+
+# Zero external dependencies on purpose: the binary must build and run
+# anywhere cargo exists, and the prebuilt binaries in ../bin must run
+# with no Lean, no Python and no network.
+[dependencies]
+
+[profile.release]
+opt-level = "s"
+lto = true
+strip = true
+codegen-units = 1

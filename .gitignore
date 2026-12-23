@@ -4,3 +4,4 @@ __pycache__/
 *.olean
 *.muse-github-snapshot-sync.json
 *.muse-github-snapshot-sync.json.tmp-*
+cli/target/

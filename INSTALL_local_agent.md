@@ -1,12 +1,23 @@
 # 安装到本地 Agent
 
-把整个 `lean_code_review/` 文件夹放进本地 Agent 的 skills 目录（例如 `~/.claude/skills/` 或 `~/.codex/skills/`；Windows 上是 `%USERPROFILE%\.claude\skills\` 一类路径），新开会话即可。skill 本体是 Markdown 方法论加纯 Python 标准库脚本，无需 pip 安装。
+把整个 `lean_code_review/` 文件夹放进本地 Agent 的 skills 目录（例如 `~/.claude/skills/` 或 `~/.codex/skills/`；Windows 上是 `%USERPROFILE%\.claude\skills\` 一类路径），新开会话即可。skill 本体是 Markdown 方法论加内置 Rust CLI 与纯 Python 参考脚本，无需 pip 安装。
 
-先跑工具链检查，它会告诉你这台机器实际能走哪条路线，缺工具时自动给出降级路线与提示：
+先跑工具链检查，它会告诉你这台机器实际能走哪条路线，缺工具时自动给出降级路线与提示。优先用内置的零依赖 Rust CLI `lean-review`（缺 Lean、缺 Python 都能跑；预编译包随 skill zip 分发，GitHub 仓库只含 `cli/` 源码）：
+
+```powershell
+# Windows
+.\lean_code_review\bin\lean-review-windows-x86_64.exe doctor
+.\lean_code_review\bin\lean-review-windows-x86_64.exe review <项目路径> --report report.md
+```
 
 ```bash
+# Linux（macOS 或其他平台：cd lean_code_review/cli && cargo build --release）
+./lean_code_review/bin/lean-review-linux-x86_64 doctor
+# 或等价的 Python 参考实现
 python3 lean_code_review/scripts/check_toolchain.py
 ```
+
+`lean-review` 命令：`doctor` 降级判定、`triage` 分诊、`audit` 词法审计、`review` 一键审查并生成报告骨架、`help <命令>` 看详情；全部支持 `--json` 给 agent 用。它只做词法与降级审查，绝不冒充跑过证明：缺 Lean 时结论是 DEGRADED-LEXICAL-ONLY，明文禁止宣称已验证。
 
 ## 装 Lean（elan）
 
@@ -72,7 +83,7 @@ lean TcpFrame.lean
 
 ## 缺少工具时的自动降级
 
-跑 `scripts/check_toolchain.py`（可加 `--need lean` 或 `--need extraction --strict` 做 CI 门），按检测结果降级，不要靠人工判断：
+跑 `lean-review doctor` 或 `scripts/check_toolchain.py`（可加 `--need lean` 或 `--need extraction --strict` 做 CI 门），按检测结果降级，不要靠人工判断：
 
 | 检测结果 | 可用路线 | 允许的宣称 |
 |---|---|---|

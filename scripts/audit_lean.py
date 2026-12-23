@@ -28,7 +28,7 @@ FAIL_PATTERNS = [
     ("admit", re.compile(r"\badmit\b"), "incomplete proof placeholder"),
     ("native_decide", re.compile(r"\bnative_decide\b"),
      "trusts compiled code instead of kernel checking"),
-    ("axiom", re.compile(r"^\s*axiom\b", re.M),
+    ("axiom", re.compile(r"^[ \t]*axiom\b", re.M),
      "custom axiom: assumed, not proved"),
 ]
 WARN_PATTERNS = [
@@ -36,7 +36,7 @@ WARN_PATTERNS = [
      "unsafe code is outside kernel guarantees; needs written justification"),
     ("partial", re.compile(r"\bpartial\s+def\b"),
      "partial def: termination not proved, excluded from equational reasoning"),
-    ("opaque", re.compile(r"^\s*opaque\b", re.M),
+    ("opaque", re.compile(r"^[ \t]*opaque\b", re.M),
      "opaque definition: behaviour assumed, not inspectable"),
     ("extern", re.compile(r"@\[extern"),
      "extern implementation: Lean model may not match linked code"),
@@ -102,7 +102,7 @@ def audit(root: Path, require_axiom_audit: bool = False) -> dict:
         if "#print axioms" in raw:
             has_axiom_audit = True
         code = strip_comments_and_strings(raw)
-        theorems += len(re.findall(r"^\s*(theorem|lemma)\b", code, re.M))
+        theorems += len(re.findall(r"^[ \t]*(theorem|lemma)\b", code, re.M))
         for severity, patterns in (("fail", FAIL_PATTERNS),
                                    ("warn", WARN_PATTERNS)):
             for name, pat, why in patterns:

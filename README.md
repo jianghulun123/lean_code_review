@@ -28,7 +28,9 @@ lean_code_review/
 │   ├── review-gates.md             # 审计门与 CI 顺序
 │   ├── cases.md                    # Cedar / SymCrypt / zkEVM / hax 案例
 │   └── sources-and-evidence.md     # 资料来源与证据分级
-├── scripts/
+├── cli/                            # lean-review Rust CLI 源码（零依赖）
+├── bin/                            # 预编译包：Windows exe / Linux 静态二进制
+├── scripts/                        # 语义等价的 Python 参考实现
 │   ├── check_toolchain.py          # 工具链检查与路线自动降级
 │   ├── triage.py                   # 模块分诊评分与路线推荐
 │   └── audit_lean.py               # Lean 项目逃生口扫描
@@ -39,10 +41,14 @@ lean_code_review/
 
 ## 快速试用
 
-脚本是纯 Python 标准库，无需安装依赖：
+缺 Lean 工具链也能先审查：内置零依赖 Rust CLI `lean-review`（预编译包在 `bin/`（GitHub 仓库只含源码，二进制随 skill zip 分发，也可自行编译），Windows 用 `bin/lean-review-windows-x86_64.exe`，Linux 用 `bin/lean-review-linux-x86_64`；也可 `cd cli && cargo build --release` 自行编译）。`scripts/` 下是语义等价的纯 Python 参考实现。
 
 ```bash
+# 一键审查：doctor 降级判定 + 词法审计 + 结论与允许宣称（缺 Lean 时明确降级）
+bin/lean-review-linux-x86_64 review examples/tcp-frame --report report.md
+
 # 工具链检查：缺 Lean/Charon 时自动降级并提示
+bin/lean-review-linux-x86_64 doctor
 python3 scripts/check_toolchain.py
 
 # 分诊：这个 Rust 解析器核心值得上 Lean 吗？

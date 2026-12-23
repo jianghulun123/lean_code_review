@@ -12,16 +12,16 @@ Lean 不是 lint，也不是 code review 工具。它不扫描现有代码列 bu
 - 先分诊，再证明。动手前先判断这个模块值不值得 Lean：纯函数、小、规格清楚、错一次代价高、接口稳定，五条占得越多越值得。UI、CRUD、I/O 密集、需求天天变的代码不要上 Lean，用测试、fuzzing 和静态分析。
 - 规格先于证明，且规格由人负责。AI 可以写证明，但规格写错或写弱，证明照样通过。规格必须能被独立审查：读规格的人不需要看实现，就能判断它是不是想要的行为。
 - 证明的对象必须说清。原生 Lean 代码、从 Rust 抽取的模型、手工翻译的模型、纯设计模型，四者的保证强度完全不同。报告里必须写明证明的是哪一层，以及它和生产代码之间靠什么连接（抽取工具、差分测试、还是什么都没有）。
-- 不许用逃生口冒充完成。`sorry`、`admit`、`native_decide`、自加 `axiom`、把定理陈述改弱，都等于没证完。CI 必须能机械地抓住它们，见 `scripts/audit_lean.py` 和 `#print axioms` 审计。
+- 不许用逃生口冒充完成。`sorry`、`admit`、`native_decide`、自加 `axiom`、把定理陈述改弱，都等于没证完。CI 必须能机械地抓住它们，见 `lean-review audit`（或等价的 `scripts/audit_lean.py`）和 `#print axioms` 审计。
 - 边界条件是规格的试金石。`<` 与 `<=`、空输入、最大值、溢出、不完整输入，规格必须逐个表态。做变异检查：把实现或规格的边界改一格，证明必须失败；不失败说明规格是空的。
 - 工具链钉版本。Lean、Mathlib、Charon、Aeneas、hax 各自演进，版本漂移是真实故障源。`lean-toolchain` 和各工具版本必须锁定并记录，升级要重跑全部证明。
 - 结论只说到证据为止。“已证明”后面必须跟：证明了什么性质、在什么假设下、对哪一层代码、没覆盖什么。禁止把“模型被证明”说成“产品被证明”，禁止把有界检查说成全称证明。
 
 ## 分诊流程
 
-第零步查工具链并自动降级。先跑 `scripts/check_toolchain.py`，按检测结果定路线，不要靠人工判断：缺 Lean 时只能做分诊、词法审计与差分/property/fuzz 准备，不得宣称任何代码已被 Lean 验证，并给出 elan 安装提示（Windows 见 `INSTALL_local_agent.md`，重点是确认 `.elan\bin` 进入 PATH 后重开终端）；有 Lean 缺 Charon/Aeneas 时抽取路线不可用，自动降级为模型层证明加差分测试与对齐记录，不得宣称生产代码被证明；hax 不支持原生 Windows，抽取路线在 WSL 里跑。
+第零步查工具链并自动降级。优先跑 skill 内置的 Rust CLI `bin/lean-review-windows-x86_64.exe doctor`（Linux 用 `bin/lean-review-linux-x86_64`，零依赖、缺 Lean 也能跑；源码在 `cli/`，`cargo build --release` 自行编译），没有预编译包时用等价的 `scripts/check_toolchain.py`，按检测结果定路线，不要靠人工判断：缺 Lean 时只能做分诊、词法审计与差分/property/fuzz 准备，不得宣称任何代码已被 Lean 验证，并给出 elan 安装提示（Windows 见 `INSTALL_local_agent.md`，重点是确认 `.elan\bin` 进入 PATH 后重开终端）；有 Lean 缺 Charon/Aeneas 时抽取路线不可用，自动降级为模型层证明加差分测试与对齐记录，不得宣称生产代码被证明；hax 不支持原生 Windows，抽取路线在 WSL 里跑。
 
-第一步确认输入：目标代码语言与规模、要查的性质（功能正确、无 panic/溢出、内存安全、协议/状态机、并发、权限）、错一次的代价、规格是否已经存在。用 `scripts/triage.py` 做初步评分和路线推荐，再人工修正。
+第一步确认输入：目标代码语言与规模、要查的性质（功能正确、无 panic/溢出、内存安全、协议/状态机、并发、权限）、错一次的代价、规格是否已经存在。用 `lean-review triage`（或等价的 `scripts/triage.py`）做初步评分和路线推荐，再人工修正。
 
 第二步选路线，判据见 `references/tool-selection.md`：
 
@@ -39,7 +39,7 @@ Lean 不是 lint，也不是 code review 工具。它不扫描现有代码列 bu
 第五步过审计门，全部机械可查，见 `references/review-gates.md`：
 
 - `lake build` 在钉死的工具链下干净通过，无 warning 掩盖的 sorry。
-- `scripts/audit_lean.py` 扫描无 `sorry`/`admit`/`native_decide`/自加 axiom；`unsafe`、`partial`、`opaque`、`@[extern]` 逐个有书面理由。
+- `lean-review audit`（或 `scripts/audit_lean.py`）扫描无 `sorry`/`admit`/`native_decide`/自加 axiom；`unsafe`、`partial`、`opaque`、`@[extern]` 逐个有书面理由。
 - 每个关键定理 `#print axioms` 只依赖标准三公理 `propext`、`Classical.choice`、`Quot.sound`（或无公理）。
 - 变异检查：改一格边界、删一条前置条件、把结论改弱，至少一种变异应让证明失败，并记录结果。
 - 差分测试与对齐记录：模型层证明必备。模型与生产实现喂同一批随机输入，输出必须一致；不一致即 bug 在某一边。每次运行填对齐记录（模型/实现版本、生成分布、规模与种子、不一致归因、未覆盖面），缺记录不得宣称生产代码被证明，模板见 `references/review-gates.md` 门 5。
@@ -50,7 +50,7 @@ Lean 不是 lint，也不是 code review 工具。它不扫描现有代码列 bu
 ## 审查已有 Lean 验证时的检查顺序
 
 1. 读规格，不读证明。规格是否可独立判断对错？前置条件是否强到把有趣输入都排除在外？结论是否弱到平凡成立（例如只证了输出非空、没证输出正确）？
-2. 查逃生口。跑 `scripts/audit_lean.py`，查 sorry、native_decide、axiom、unsafe、partial def 是否混进被证明的定义。
+2. 查逃生口。跑 `lean-review audit <路径>`（或 `scripts/audit_lean.py`），缺 Lean 工具链时用 `lean-review review <路径> --report 报告.md` 一键得到降级结论与报告骨架，查 sorry、native_decide、axiom、unsafe、partial def 是否混进被证明的定义。
 3. 查公理。关键定理 `#print axioms`，多出标准三公理之外的任何东西都要解释；出现 `sorryAx` 即未完成。
 4. 查对象。被证明的定义和生产代码是什么关系？抽取生成的代码有没有被手改？生成代码与源代码是否在 CI 里做一致性检查（重新抽取后 diff 为空）？
 5. 查假设。外部函数、依赖库、硬件行为是怎么建模的？假设清单是否完整，假设本身是否被测试或审查过？
@@ -86,4 +86,4 @@ Lean 不是 lint，也不是 code review 工具。它不扫描现有代码列 bu
 
 ## Available connectors
 
-- 本 skill 不需要任何 connector。本地脚本 `scripts/check_toolchain.py`、`scripts/triage.py` 与 `scripts/audit_lean.py` 是纯 Python 标准库。真正跑证明需要本地安装 Lean 4（elan 管理工具链，Windows 可直接执行的安装与 PATH 修复步骤见 `INSTALL_local_agent.md`）；Rust 抽取路线另外需要 Charon/Aeneas 或 hax，版本必须与 Lean 工具链对齐并锁定，缺失时按第零步自动降级。
+- 本 skill 不需要任何 connector。内置零依赖 Rust CLI `lean-review`（源码 `cli/`，预编译包 `bin/`：Windows exe 与 Linux 静态二进制），命令 doctor/triage/audit/review/help，全部支持 `--json`，缺 Lean 工具链时也能做降级审查；`scripts/` 下三个纯 Python 标准库脚本是语义等价的参考实现。真正跑证明需要本地安装 Lean 4（elan 管理工具链，Windows 可直接执行的安装与 PATH 修复步骤见 `INSTALL_local_agent.md`）；Rust 抽取路线另外需要 Charon/Aeneas 或 hax，版本必须与 Lean 工具链对齐并锁定，缺失时按第零步自动降级。
